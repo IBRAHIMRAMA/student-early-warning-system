@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudentRisk — Academic Advisor Early Warning System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: {
+              950: '#091A32',
+              900: '#0F294A',
+              800: '#163A66',
+              700: '#1E4C85',
+            },
+            teal: {
+              600: '#0D9488',
+              700: '#0F766E',
+              50: '#F0FDFA',
+            },
+            surface: '#F4F7FA',
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="bg-surface text-slate-800 font-sans antialiased">
+
+  <!-- ======================== LOGIN VIEW ======================== -->
+  <section id="login-view" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-surface">
+    <div class="w-full max-w-5xl bg-white rounded-3xl shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 border border-slate-100">
+      <!-- Left Branding Panel -->
+      <div class="bg-navy-900 text-white p-8 sm:p-12 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-teal-600/20 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-sky-400/10 blur-2xl pointer-events-none"></div>
+
+        <div class="relative z-10">
+          <div class="flex items-center gap-3 mb-10">
+            <div class="w-11 h-11 rounded-xl bg-teal-600 flex items-center justify-center shadow-lg shadow-teal-600/30">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-xl font-bold tracking-tight">StudentRisk</h1>
+              <p class="text-xs text-slate-300 uppercase tracking-widest">Advisor Portal</p>
+            </div>
+          </div>
+
+          <h2 class="text-3xl sm:text-4xl font-bold leading-tight mb-4">
+            StudentRisk — Supporting student success, together
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
+            Proactively identify at-risk students early in the semester using OULAD-trained Random Forest predictions, actionable risk breakdowns, and targeted advisor interventions.
+          </p>
+
+          <div class="space-y-4">
+            <div class="flex items-start gap-3">
+              <span class="mt-0.5 w-6 h-6 rounded-full bg-teal-600/25 text-teal-300 flex items-center justify-center text-xs font-bold">✓</span>
+              <div>
+                <p class="text-sm font-semibold">Real-Time ML Risk Scoring</p>
+                <p class="text-xs text-slate-300">Instant probability gauges and key risk factor explanations.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="mt-0.5 w-6 h-6 rounded-full bg-teal-600/25 text-teal-300 flex items-center justify-center text-xs font-bold">✓</span>
+              <div>
+                <p class="text-sm font-semibold">Cohort & Intervention Tracking</p>
+                <p class="text-xs text-slate-300">Filter student profiles, review trends, and export reports.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="relative z-10 text-xs text-slate-400 mt-10">
+          Powered by FastAPI ML Inference &amp; MongoDB Atlas
+        </p>
+      </div>
+
+      <!-- Right Login Card -->
+      <div class="p-8 sm:p-12 flex flex-col justify-center">
+        <!-- Mode Switcher Tabs -->
+        <div class="flex p-1 rounded-xl bg-slate-100 mb-6">
+          <button
+            id="tab-signin"
+            type="button"
+            class="flex-1 py-2 text-xs font-semibold rounded-lg bg-white text-navy-900 shadow-sm transition"
+          >
+            Sign In
+          </button>
+          <button
+            id="tab-register"
+            type="button"
+            class="flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-navy-900 transition"
+          >
+            Create Account
+          </button>
+        </div>
+
+        <div class="mb-6">
+          <h3 id="auth-heading" class="text-2xl font-bold text-navy-900">Advisor Sign In</h3>
+          <p id="auth-subheading" class="text-sm text-slate-500 mt-1">Sign in with your university advisor credentials to access the dashboard.</p>
+        </div>
+
+        <div id="login-error" class="hidden mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm"></div>
+
+        <form id="login-form" class="space-y-4">
+          <div id="register-fields" class="hidden space-y-4">
+            <div>
+              <label for="register-name" class="block text-sm font-medium text-slate-700 mb-1.5">Full Name</label>
+              <input
+                id="register-name"
+                type="text"
+                placeholder="Dr. Ebrahim Ramadan"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 text-sm transition"
+              />
+            </div>
+
+            <div>
+              <label for="register-department" class="block text-sm font-medium text-slate-700 mb-1.5">Department</label>
+              <input
+                id="register-department"
+                type="text"
+                placeholder="Computer Science"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 text-sm transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="login-email" class="block text-sm font-medium text-slate-700 mb-1.5">University Email</label>
+            <input
+              id="login-email"
+              type="email"
+              required
+              placeholder="advisor@university.edu"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 text-sm transition"
+            />
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+            <input
+              id="login-password"
+              type="password"
+              required
+              minlength="6"
+              placeholder="••••••••"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 text-sm transition"
+            />
+          </div>
+
+          <button
+            id="fill-demo-btn"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl border border-teal-600/30 bg-teal-50 text-teal-700 hover:bg-teal-100/70 text-sm font-medium transition"
+          >
+            Fill Demo Advisor Credentials
+          </button>
+
+          <button
+            id="login-submit-btn"
+            type="submit"
+            class="w-full py-3 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm shadow-md shadow-navy-900/20 transition flex items-center justify-center gap-2"
+          >
+            <span>Sign In to Dashboard</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== APP SHELL ======================== -->
+  <div id="app-shell" class="hidden min-h-screen flex">
+    <!-- Mobile Overlay -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+    <!-- Left Sidebar -->
+    <aside
+      id="sidebar"
+      class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-navy-900 text-white flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0"
+    >
+      <div>
+        <!-- Brand -->
+        <div class="px-6 py-6 flex items-center justify-between border-b border-white/10">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center shadow-md shadow-teal-600/30">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+              </svg>
+            </div>
+            <div>
+              <span class="text-lg font-bold tracking-tight block leading-none">StudentRisk</span>
+              <span class="text-[11px] text-slate-300 tracking-wide">Early Warning</span>
+            </div>
+          </div>
+          <button id="close-sidebar-btn" class="lg:hidden text-slate-300 hover:text-white p-1" aria-label="Close sidebar">✕</button>
+        </div>
+
+        <!-- Nav Links -->
+        <nav class="p-4 space-y-1.5" aria-label="Primary Navigation">
+          <button data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+            <span>Dashboard</span>
+          </button>
+
+          <button data-nav="students" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            <span>Students Directory</span>
+          </button>
+
+          <button data-nav="profile" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <span>Student Profile</span>
+          </button>
+
+          <button data-nav="predict" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+            <span>New Prediction</span>
+          </button>
+
+          <button data-nav="predictions" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+            <span>Prediction Results</span>
+          </button>
+
+          <button data-nav="settings" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            <span>Settings &amp; Model Info</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Advisor Footer -->
+      <div class="p-4 border-t border-white/10">
+        <div class="flex items-center gap-3 px-2 mb-3">
+          <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-teal-600 flex items-center justify-center text-sm font-bold shrink-0">A</div>
+          <div class="min-w-0">
+            <p id="sidebar-advisor-name" class="text-sm font-semibold truncate">Academic Advisor</p>
+            <p id="sidebar-advisor-email" class="text-xs text-slate-300 truncate">advisor@university.edu</p>
+          </div>
+        </div>
+        <button id="logout-btn" class="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-slate-200 transition flex items-center justify-center gap-2">
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="bg-white border-b border-slate-200/80 px-4 sm:px-8 py-4 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="open-sidebar-btn" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Open menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="page-title" class="text-xl font-bold text-navy-900 truncate">Dashboard</h1>
+            <p id="page-subtitle" class="text-xs text-slate-500 truncate">Real-time academic risk overview and cohort insights</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <div id="system-health-pill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span>Checking system...</span>
+          </div>
+          <button id="header-new-predict-btn" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            + New Prediction
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="flex-1 p-4 sm:p-8 space-y-6 max-w-7xl w-full mx-auto">
+
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view-section hidden space-y-6">
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Students</p>
+              <p id="kpi-total-students" class="text-3xl font-bold text-navy-900 mt-2">—</p>
+              <p class="text-xs text-slate-400 mt-1">Active cohort profiles</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">At-Risk Students</p>
+              <p id="kpi-at-risk" class="text-3xl font-bold text-rose-600 mt-2">—</p>
+              <p class="text-xs text-rose-500 mt-1">Flagged for intervention</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Not At-Risk Students</p>
+              <p id="kpi-safe" class="text-3xl font-bold text-teal-600 mt-2">—</p>
+              <p class="text-xs text-teal-600 mt-1">On track academically</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Risk Ratio</p>
+              <p id="kpi-risk-ratio" class="text-3xl font-bold text-navy-900 mt-2">—</p>
+              <p id="kpi-avg-score" class="text-xs text-slate-400 mt-1">Cohort avg score: —</p>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+              <h2 class="text-base font-bold text-navy-900 mb-1">Risk Distribution</h2>
+              <p class="text-xs text-slate-500 mb-4">At-Risk vs. Safe student breakdown</p>
+              <div class="h-60 flex items-center justify-center">
+                <canvas id="dashboard-doughnut-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+              <h2 class="text-base font-bold text-navy-900 mb-1">Student Performance Trend</h2>
+              <p class="text-xs text-slate-500 mb-4">Average assessment scores across cohort records</p>
+              <div class="h-60">
+                <canvas id="dashboard-line-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Risk Factors + Recent Predictions -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+              <h2 class="text-base font-bold text-navy-900 mb-1">Top Risk Factors</h2>
+              <p class="text-xs text-slate-500 mb-4">Most frequent signals among at-risk students</p>
+              <div id="dashboard-risk-factors" class="space-y-3.5"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-base font-bold text-navy-900">Recent Predictions</h2>
+                  <p class="text-xs text-slate-500">Latest evaluations logged by advisors</p>
+                </div>
+                <button data-nav-jump="predictions" class="text-xs font-semibold text-teal-600 hover:text-teal-700">View All →</button>
+              </div>
+              <div id="dashboard-recent-predictions" class="space-y-3"></div>
+            </div>
+          </div>
+
+          <!-- Students Requiring Attention -->
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-base font-bold text-navy-900">Students Requiring Attention</h2>
+                <p class="text-xs text-slate-500">Highest risk probability profiles prioritized for outreach</p>
+              </div>
+              <button data-nav-jump="students" class="text-xs font-semibold text-teal-600 hover:text-teal-700">Full Directory →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-100 text-xs uppercase text-slate-400">
+                    <th class="py-3 pr-4">Student ID</th>
+                    <th class="py-3 pr-4">Name</th>
+                    <th class="py-3 pr-4">Avg Score</th>
+                    <th class="py-3 pr-4">Risk Prob.</th>
+                    <th class="py-3 pr-4">Risk Level</th>
+                    <th class="py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-attention-table" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. STUDENTS DIRECTORY VIEW -->
+        <section id="view-students" class="view-section hidden space-y-6">
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+                <input
+                  id="students-search"
+                  type="text"
+                  placeholder="Search by Student ID or Name..."
+                  class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600"
+                />
+                <select id="students-filter-risk" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600">
+                  <option value="">All Risk Statuses</option>
+                  <option value="at-risk">At-Risk</option>
+                  <option value="safe">Safe</option>
+                  <option value="High">High Risk</option>
+                  <option value="Moderate">Moderate Risk</option>
+                  <option value="Low">Low Risk</option>
+                </select>
+                <select id="students-filter-age" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600">
+                  <option value="">All Age Bands</option>
+                  <option value="0-35">0-35 (18-35)</option>
+                  <option value="35-55">35-55</option>
+                  <option value="55<=">55&lt;=</option>
+                </select>
+                <select id="students-filter-edu" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600">
+                  <option value="">All Education Levels</option>
+                  <option value="HE Qualification">HE Qualification</option>
+                  <option value="A Level or Equivalent">A Level or Equivalent</option>
+                  <option value="Lower Than A Level">Lower Than A Level</option>
+                  <option value="No Formal quals">No Formal quals</option>
+                  <option value="Post Graduate Qualification">Post Graduate Qualification</option>
+                </select>
+              </div>
+              <button id="students-export-csv" class="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold transition shrink-0">
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-100 text-xs uppercase text-slate-400">
+                    <th class="py-3 pr-4">Student ID</th>
+                    <th class="py-3 pr-4">Name</th>
+                    <th class="py-3 pr-4">Age Band</th>
+                    <th class="py-3 pr-4">Education</th>
+                    <th class="py-3 pr-4">Avg Score</th>
+                    <th class="py-3 pr-4">Risk Prob.</th>
+                    <th class="py-3 pr-4">Status</th>
+                    <th class="py-3 text-right">Profile</th>
+                  </tr>
+                </thead>
+                <tbody id="students-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <div class="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100">
+              <p id="students-pagination-info" class="text-xs text-slate-500">Showing 0 results</p>
+              <div class="flex items-center gap-2">
+                <button id="students-prev-btn" class="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium hover:bg-slate-50 disabled:opacity-40">Previous</button>
+                <span id="students-page-label" class="text-xs font-semibold text-navy-900 px-2">Page 1</span>
+                <button id="students-next-btn" class="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium hover:bg-slate-50 disabled:opacity-40">Next</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. STUDENT PROFILE VIEW -->
+        <section id="view-profile" class="view-section hidden space-y-6">
+          <div id="profile-loading" class="hidden bg-white rounded-2xl p-10 text-center text-sm text-slate-500 shadow-sm border border-slate-100">
+            Loading student profile...
+          </div>
+          <div id="profile-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl p-5 text-sm"></div>
+
+          <div id="profile-content" class="space-y-6">
+            <!-- Top Student Info Card -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div id="profile-avatar" class="w-14 h-14 rounded-2xl bg-navy-900 text-white flex items-center justify-center text-xl font-bold shrink-0">S</div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <h2 id="profile-name" class="text-xl font-bold text-navy-900">—</h2>
+                    <span id="profile-risk-badge"></span>
+                  </div>
+                  <p id="profile-meta" class="text-xs text-slate-500 mt-1">—</p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button id="profile-back-btn" class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+                  ← Back to Directory
+                </button>
+                <button id="profile-repredict-btn" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition">
+                  Re-run Prediction
+                </button>
+              </div>
+            </div>
+
+            <!-- Risk Overview Gauge + Academic Performance Chart -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col items-center justify-between">
+                <div class="w-full">
+                  <h3 class="text-base font-bold text-navy-900">Risk Overview</h3>
+                  <p class="text-xs text-slate-500">Predicted dropout / failure probability</p>
+                </div>
+                <div class="relative w-56 h-36 my-4 flex items-center justify-center">
+                  <canvas id="profile-gauge-chart"></canvas>
+                  <div class="absolute bottom-2 text-center">
+                    <p id="profile-gauge-percent" class="text-3xl font-bold text-navy-900">0%</p>
+                    <p id="profile-gauge-level" class="text-xs font-semibold text-slate-500">—</p>
+                  </div>
+                </div>
+                <p id="profile-updated-at" class="text-xs text-slate-400">Last updated: —</p>
+              </div>
+
+              <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                <h3 class="text-base font-bold text-navy-900 mb-1">Academic Performance</h3>
+                <p class="text-xs text-slate-500 mb-4">Assessment score progression across completed coursework</p>
+                <div class="h-56">
+                  <canvas id="profile-performance-chart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Student Details + Key Risk Factors + Recommendations -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                <h3 class="text-base font-bold text-navy-900 mb-4">Student Details</h3>
+                <dl id="profile-details-grid" class="grid grid-cols-2 gap-y-3 gap-x-4 text-xs"></dl>
+              </div>
+
+              <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                <h3 class="text-base font-bold text-navy-900 mb-4">Key Risk Factors</h3>
+                <div id="profile-key-factors" class="space-y-3"></div>
+              </div>
+
+              <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                <h3 class="text-base font-bold text-navy-900 mb-4">Advisor Recommendations</h3>
+                <ul id="profile-recommendations" class="space-y-2.5 text-sm"></ul>
+              </div>
+            </div>
+
+            <!-- Advisor Intervention Log -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-bold text-navy-900">Advisor Intervention Log</h3>
+                  <p class="text-xs text-slate-500">Record outreach actions, advising sessions, and track follow-up status.</p>
+                </div>
+                <span id="profile-interventions-count" class="text-xs font-medium text-slate-500">0 logged</span>
+              </div>
+
+              <div id="intervention-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs"></div>
+
+              <form id="intervention-form" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-3">
+                  <label for="intervention-action-type" class="sr-only">Action Type</label>
+                  <select
+                    id="intervention-action-type"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600"
+                  >
+                    <option value="Warning Email">Warning Email</option>
+                    <option value="1-on-1 Advising Session">1-on-1 Advising Session</option>
+                    <option value="Academic Tutoring Referral">Academic Tutoring Referral</option>
+                    <option value="Follow-up Call">Follow-up Call</option>
+                  </select>
+                </div>
+                <div class="md:col-span-7">
+                  <label for="intervention-note" class="sr-only">Intervention Note</label>
+                  <input
+                    id="intervention-note"
+                    type="text"
+                    required
+                    placeholder="Add intervention note (e.g., Scheduled advising check-in for Friday)..."
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600"
+                  />
+                </div>
+                <div class="md:col-span-2">
+                  <button
+                    id="intervention-submit-btn"
+                    type="submit"
+                    class="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold transition"
+                  >
+                    Log Action
+                  </button>
+                </div>
+              </form>
+
+              <div id="profile-interventions-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. NEW PREDICTION VIEW -->
+        <section id="view-predict" class="view-section hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Left Form -->
+            <form id="predict-form" class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 class="text-lg font-bold text-navy-900">Student Risk Assessment Form</h2>
+                  <p class="text-xs text-slate-500">Enter academic and demographic metrics to run live Random Forest inference.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="preset-risk-btn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold transition">Sample At-Risk</button>
+                  <button id="preset-safe-btn" type="button" class="px-3 py-1.5 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-semibold transition">Sample Safe</button>
+                </div>
+              </div>
+
+              <div id="predict-error-banner" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm"></div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="pred-student-id" class="block text-xs font-semibold text-slate-600 mb-1">Student ID (optional)</label>
+                  <input id="pred-student-id" type="text" placeholder="e.g. STU-1026 (auto-generated if blank)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600" />
+                </div>
+                <div>
+                  <label for="pred-student-name" class="block text-xs font-semibold text-slate-600 mb-1">Student Name (optional)</label>
+                  <input id="pred-student-name" type="text" placeholder="e.g. Alice Johnson" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label for="pred-avg-score" class="block text-xs font-semibold text-slate-600 mb-1">Avg Score (0–100)*</label>
+                  <input id="pred-avg-score" type="number" step="0.1" min="0" max="100" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label for="pred-min-score" class="block text-xs font-semibold text-slate-600 mb-1">Min Score (0–100)*</label>
+                  <input id="pred-min-score" type="number" step="0.1" min="0" max="100" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label for="pred-max-score" class="block text-xs font-semibold text-slate-600 mb-1">Max Score (0–100)*</label>
+                  <input id="pred-max-score" type="number" step="0.1" min="0" max="100" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label for="pred-num-assessments" class="block text-xs font-semibold text-slate-600 mb-1">Assessments*</label>
+                  <input id="pred-num-assessments" type="number" min="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label for="pred-delay" class="block text-xs font-semibold text-slate-600 mb-1">Avg Delay (days)*</label>
+                  <input id="pred-delay" type="number" step="0.1" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label for="pred-credits" class="block text-xs font-semibold text-slate-600 mb-1">Studied Credits*</label>
+                  <input id="pred-credits" type="number" min="1" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label for="pred-attempts" class="block text-xs font-semibold text-slate-600 mb-1">Prev Attempts*</label>
+                  <input id="pred-attempts" type="number" min="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="pred-gender" class="block text-xs font-semibold text-slate-600 mb-1">Gender*</label>
+                  <select id="pred-gender" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="pred-age-band" class="block text-xs font-semibold text-slate-600 mb-1">Age Band*</label>
+                  <select id="pred-age-band" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <option value="18-25">18-25</option>
+                    <option value="26-35">26-35</option>
+                    <option value="36-55">36-55</option>
+                    <option value="55<=">55&lt;=</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="pred-education" class="block text-xs font-semibold text-slate-600 mb-1">Highest Education*</label>
+                  <select id="pred-education" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <option value="Bachelor's">Bachelor's</option>
+                    <option value="Master's">Master's</option>
+                    <option value="High School">High School</option>
+                    <option value="Lower Than A Level">Lower Than A Level</option>
+                    <option value="No Formal quals">No Formal quals</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="pred-disability" class="block text-xs font-semibold text-slate-600 mb-1">Disability*</label>
+                  <select id="pred-disability" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="pred-region" class="block text-xs font-semibold text-slate-600 mb-1">Region (optional)</label>
+                  <select id="pred-region" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <option value="East Anglian Region">East Anglian Region</option>
+                    <option value="London Region">London Region</option>
+                    <option value="South Region">South Region</option>
+                    <option value="South East Region">South East Region</option>
+                    <option value="South West Region">South West Region</option>
+                    <option value="West Midlands Region">West Midlands Region</option>
+                    <option value="East Midlands Region">East Midlands Region</option>
+                    <option value="North Western Region">North Western Region</option>
+                    <option value="North Region">North Region</option>
+                    <option value="Yorkshire Region">Yorkshire Region</option>
+                    <option value="Scotland">Scotland</option>
+                    <option value="Wales">Wales</option>
+                    <option value="Ireland">Ireland</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="pred-imd-band" class="block text-xs font-semibold text-slate-600 mb-1">IMD Band (optional)</label>
+                  <select id="pred-imd-band" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <option value="20-30%">20-30%</option>
+                    <option value="0-10%">0-10%</option>
+                    <option value="10-20%">10-20%</option>
+                    <option value="30-40%">30-40%</option>
+                    <option value="40-50%">40-50%</option>
+                    <option value="50-60%">50-60%</option>
+                    <option value="60-70%">60-70%</option>
+                    <option value="70-80%">70-80%</option>
+                    <option value="80-90%">80-90%</option>
+                    <option value="90-100%">90-100%</option>
+                  </select>
+                </div>
+              </div>
+
+              <button id="predict-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-md shadow-teal-600/20 transition">
+                Run Risk Prediction
+              </button>
+            </form>
+
+            <!-- Right Live Result Panel -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-lg font-bold text-navy-900">Prediction Output</h2>
+                  <p class="text-xs text-slate-500">Live ML model assessment &amp; advisor guidance</p>
+                </div>
+                <span id="predict-risk-badge" class="hidden"></span>
+              </div>
+
+              <div id="predict-empty-state" class="py-14 text-center text-slate-400 text-sm border border-dashed border-slate-200 rounded-2xl">
+                Submit the form on the left to evaluate a student's risk probability in real time.
+              </div>
+
+              <div id="predict-result-panel" class="hidden space-y-5">
+                <div class="flex flex-col items-center">
+                  <div class="relative w-56 h-36 flex items-center justify-center">
+                    <canvas id="predict-gauge-chart"></canvas>
+                    <div class="absolute bottom-2 text-center">
+                      <p id="predict-gauge-percent" class="text-3xl font-bold text-navy-900">0%</p>
+                      <p id="predict-gauge-status" class="text-xs font-semibold text-slate-500">—</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="predict-sync-note" class="hidden p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs"></div>
+
+                <div>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Key Insights</h3>
+                  <ul id="predict-key-insights" class="space-y-2 text-sm"></ul>
+                </div>
+
+                <div>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Recommended Actions</h3>
+                  <ul id="predict-recommendations" class="space-y-2 text-sm"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. PREDICTION RESULTS LOG VIEW -->
+        <section id="view-predictions" class="view-section hidden space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <p class="text-xs font-medium text-slate-500 uppercase">Total Logged</p>
+              <p id="predlog-kpi-total" class="text-3xl font-bold text-navy-900 mt-2">—</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <p class="text-xs font-medium text-slate-500 uppercase">High Risk (Page)</p>
+              <p id="predlog-kpi-high" class="text-3xl font-bold text-rose-600 mt-2">—</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <p class="text-xs font-medium text-slate-500 uppercase">Moderate Risk (Page)</p>
+              <p id="predlog-kpi-moderate" class="text-3xl font-bold text-amber-600 mt-2">—</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <p class="text-xs font-medium text-slate-500 uppercase">Low Risk (Page)</p>
+              <p id="predlog-kpi-low" class="text-3xl font-bold text-teal-600 mt-2">—</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+            <h2 class="text-base font-bold text-navy-900 mb-1">Risk Trend Over Time</h2>
+            <p class="text-xs text-slate-500 mb-4">Predicted risk probability across recent evaluations</p>
+            <div class="h-60">
+              <canvas id="predictions-trend-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex flex-col sm:flex-row gap-3 flex-1">
+                <input id="predlog-search" type="text" placeholder="Search by Student ID, region, or factor..." class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm flex-1" />
+                <select id="predlog-filter-level" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="">All Risk Levels</option>
+                  <option value="High">High</option>
+                  <option value="Moderate">Moderate</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+              <button id="predlog-export-csv" class="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold transition shrink-0">
+                Export CSV
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-100 text-xs uppercase text-slate-400">
+                    <th class="py-3 pr-4">Timestamp</th>
+                    <th class="py-3 pr-4">Student ID</th>
+                    <th class="py-3 pr-4">Avg Score</th>
+                    <th class="py-3 pr-4">Risk Prob.</th>
+                    <th class="py-3 pr-4">Risk Level</th>
+                    <th class="py-3 pr-4">Primary Factor</th>
+                  </tr>
+                </thead>
+                <tbody id="predlog-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100">
+              <p id="predlog-pagination-info" class="text-xs text-slate-500">Showing 0 results</p>
+              <div class="flex items-center gap-2">
+                <button id="predlog-prev-btn" class="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium hover:bg-slate-50 disabled:opacity-40">Previous</button>
+                <span id="predlog-page-label" class="text-xs font-semibold text-navy-900 px-2">Page 1</span>
+                <button id="predlog-next-btn" class="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium hover:bg-slate-50 disabled:opacity-40">Next</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. SETTINGS & MODEL INFO VIEW -->
+        <section id="view-settings" class="view-section hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Advisor Settings -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-5">
+              <div>
+                <h2 class="text-lg font-bold text-navy-900">Advisor Profile &amp; Alert Settings</h2>
+                <p class="text-xs text-slate-500">Customize advisor display settings and risk alert threshold.</p>
+              </div>
+
+              <div class="space-y-4">
+                <div>
+                  <label for="settings-advisor-name" class="block text-xs font-semibold text-slate-600 mb-1">Advisor Display Name</label>
+                  <input id="settings-advisor-name" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label for="settings-advisor-email" class="block text-xs font-semibold text-slate-600 mb-1">University Email</label>
+                  <input id="settings-advisor-email" type="email" disabled class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm" />
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label for="settings-threshold-slider" class="text-xs font-semibold text-slate-600">Risk Alert Threshold</label>
+                    <span id="settings-threshold-value" class="text-xs font-bold text-teal-700">50%</span>
+                  </div>
+                  <input id="settings-threshold-slider" type="range" min="10" max="90" step="5" value="50" class="w-full accent-teal-600" />
+                </div>
+                <div class="flex items-center gap-3 pt-1">
+                  <button id="settings-save-btn" type="button" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold transition">
+                    Save Preferences
+                  </button>
+                  <span id="settings-saved-msg" class="hidden text-xs font-medium text-teal-700">Preferences saved!</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Model Info -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-5">
+              <div>
+                <h2 class="text-lg font-bold text-navy-900">ML Model &amp; Evaluation Metrics</h2>
+                <p id="model-info-subtitle" class="text-xs text-slate-500">Loading model metadata...</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl bg-surface border border-slate-100">
+                  <p class="text-[11px] font-medium text-slate-500 uppercase">Accuracy</p>
+                  <p id="metric-accuracy" class="text-2xl font-bold text-navy-900 mt-1">—</p>
+                </div>
+                <div class="p-4 rounded-xl bg-surface border border-slate-100">
+                  <p class="text-[11px] font-medium text-slate-500 uppercase">Recall</p>
+                  <p id="metric-recall" class="text-2xl font-bold text-teal-700 mt-1">—</p>
+                </div>
+                <div class="p-4 rounded-xl bg-surface border border-slate-100">
+                  <p class="text-[11px] font-medium text-slate-500 uppercase">Precision</p>
+                  <p id="metric-precision" class="text-2xl font-bold text-navy-900 mt-1">—</p>
+                </div>
+                <div class="p-4 rounded-xl bg-surface border border-slate-100">
+                  <p class="text-[11px] font-medium text-slate-500 uppercase">F1 Score</p>
+                  <p id="metric-f1" class="text-2xl font-bold text-navy-900 mt-1">—</p>
+                </div>
+              </div>
+
+              <div id="model-info-details" class="text-xs text-slate-600 space-y-1.5 pt-2 border-t border-slate-100"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
