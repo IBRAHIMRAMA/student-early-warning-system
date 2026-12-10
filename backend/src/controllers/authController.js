@@ -59,11 +59,16 @@ async function register(req, res, next) {
       });
     }
 
+    // Only an authenticated admin may assign a role explicitly;
+    // every other registration is forced to the default 'advisor' role.
+    const isAdmin = Boolean(req.user && req.user.role === 'admin');
+    const role = isAdmin && value.role ? value.role : 'advisor';
+
     const user = await User.create({
       name: value.name,
       email: value.email,
       password: value.password,
-      role: value.role || 'advisor',
+      role,
       department: value.department || 'Computer Science',
     });
 

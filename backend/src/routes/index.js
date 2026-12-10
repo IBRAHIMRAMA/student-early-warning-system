@@ -11,13 +11,13 @@ const {
 const { createPrediction, listPredictions } = require('../controllers/predictionController');
 const { getModelInfo } = require('../controllers/modelInfoController');
 const { validateStudent } = require('../middlewares/validateStudent');
-const { protect } = require('../middlewares/authMiddleware');
+const { protect, optionalProtect } = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
 // Public routes
 router.get('/health', getHealth);
-router.post('/auth/register', register);
+router.post('/auth/register', optionalProtect, register);
 router.post('/auth/login', login);
 
 // Protected auth route

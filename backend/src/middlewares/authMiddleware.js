@@ -43,4 +43,29 @@ async function protect(req, res, next) {
   }
 }
 
-module.exports = { protect };
+/**
+ * optionalProtect — attaches req.user when a valid Bearer JWT is present,
+ * but lets unauthenticated requests continue.
+ */
+async function optionalProtect(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return next();
+  }
+
+  const token = authHeader.slice(7);
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id).lean();
+    if (user) {
+      req.user = { ...user, id: user._id.toString() };
+    }
+  } catch {
+    // Ignore invalid/expired tokens: public registration continues as anonymous.
+  }
+
+  return next();
+}
+
+module.exports = { protect, optionalProtect };

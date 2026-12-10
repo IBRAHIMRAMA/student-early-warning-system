@@ -1,5 +1,11 @@
 import { api } from './api.js';
-import { getSession, initAuthView, updateSidebarAdvisor } from './views/authView.js';
+import {
+  getSession,
+  saveSession,
+  clearSession,
+  initAuthView,
+  updateSidebarAdvisor,
+} from './views/authView.js';
 import { loadDashboardView } from './views/dashboardView.js';
 import { loadStudentsView } from './views/studentsView.js';
 import { loadProfileView } from './views/profileView.js';
@@ -170,7 +176,7 @@ function initNavigation() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   initNavigation();
   initPredictView();
   initAuthView(
@@ -179,10 +185,21 @@ document.addEventListener('DOMContentLoaded', () => {
   );
 
   const session = getSession();
-  if (session) {
-    updateSidebarAdvisor(session.advisor);
+  if (!session) {
+    showLoginScreen();
+    return;
+  }
+
+  try {
+    const { user } = await api.getMe();
+    if (!user) {
+      throw new Error('Invalid session response.');
+    }
+    saveSession(session.token, user);
+    updateSidebarAdvisor(user);
     showAppShell();
-  } else {
+  } catch {
+    clearSession();
     showLoginScreen();
   }
 });
