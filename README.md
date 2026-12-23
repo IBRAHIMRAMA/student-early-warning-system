@@ -75,7 +75,7 @@ cp .env.example .env
 | `MONGO_URI` | ✅ | — | MongoDB Atlas connection string |
 | `JWT_SECRET` | ✅ | — | Secret key used to sign JWT tokens |
 | `JWT_EXPIRES_IN` | — | `7d` | JWT token lifetime |
-| `PORT` | — | `5000` | Express server port |
+| `PORT` | — || Express server port |
 | `ML_SERVICE_URL` | — | `http://127.0.0.1:8000` | FastAPI ML inference URL (`http://ml-service:8000` in Docker Compose) |
 
 ---
