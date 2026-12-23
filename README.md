@@ -207,7 +207,7 @@ student-early-warning-system/
 
 ## 👥 Team & Contributors
 
-| Team Member | GitHub | Track / Role |
+| Team Member |  Track / Role |
 | :--- | :--- | :--- |
 | **Ibrahim Ramadan** |  Backend Architecture, API Gateway & Deployment |
 | **Mahmoud Mohamed Abdelgalil Abouarab**  | Frontend UI/UX & Dashboard Visualization |
