@@ -204,7 +204,6 @@ student-early-warning-system/
 
 ---
 
-## 👥 Team & Contributors
 
 ## 👥 Team & Contributors
 
