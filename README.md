@@ -206,5 +206,14 @@ student-early-warning-system/
 
 ## 👥 Team & Contributors
 
-- **Ibrahim Ramadan** ([@IBRAHIMRAMA](https://github.com/IBRAHIMRAMA)) — Project Lead, Full-Stack Architecture, ML Integration & Deployment
-- *University Capstone / Academic Evaluation Project — Student Early Warning System (StudentRisk)*
+## 👥 Team & Contributors
+
+| Team Member | GitHub | Track / Role |
+| :--- | :--- | :--- |
+| **Ibrahim Ramadan** |  Backend Architecture, API Gateway & Deployment |
+| **Mahmoud Mohamed Abdelgalil Abouarab**  | Frontend UI/UX & Dashboard Visualization |
+| **Ahmed Ehab Ibrahim El-Sayed**  | Machine Learning Model (OULAD) & FastAPI Microservice |
+| **Abdelrahman Mohamed Mohsen Awad**  | Machine Learning Model (OULAD) & FastAPI Microservice |
+| **Ahmed El-Sayed El-Gohary**  | Database Modeling, Testing & Documentation |
+
+> *University Selected Topics / Capstone Evaluation Project — **StudentRisk (Academic Advisor Early Warning System)**
