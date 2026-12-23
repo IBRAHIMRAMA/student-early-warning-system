@@ -1,7 +1,7 @@
 # 🎓 StudentRisk — Academic Advisor Early Warning System
 
 [![Architecture](https://img.shields.io/badge/Architecture-3--Tier%20Microservices-0F294A?style=flat-square)](docs/architecture.md)
-[![Backend](https://img.shields.io/badge/API%20Gateway-Node.js%20%2B%20Express%205000-0D9488?style=flat-square)](docs/api-docs.md)
+[![Backend](https://img.shields.io/badge/API%20Gateway-Node.js%20%2B%20Express%20-0D9488?style=flat-square)](docs/api-docs.md)
 [![ML Service](https://img.shields.io/badge/ML%20Microservice-FastAPI%20%2B%20Random%20Forest-2563EB?style=flat-square)](ml-service/main.py)
 [![Swagger](https://img.shields.io/badge/OpenAPI-Swagger%20UI%20%2Fapi--docs-85EA2D?style=flat-square&logo=swagger&logoColor=black)](docs/api-docs.md)
 [![Deployment](https://img.shields.io/badge/Deploy-Docker%20%2B%20Cloudflare%20Quick%20Tunnel-F38020?style=flat-square&logo=cloudflare&logoColor=white)](#option-c-public-live-exposure-cloudflare-quick-tunnel)
