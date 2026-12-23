@@ -6,7 +6,7 @@ Welcome to the **StudentRisk Academic Advisor Portal**. This guide walks academi
 
 ## 1. Registration & Sign In (JWT Authentication)
 
-When you open StudentRisk in your browser (for example, `http://localhost:5000` locally or your Hugging Face Space URL), you are greeted by the **Advisor Portal** authentication screen.
+When you open StudentRisk in your browser (for example, `http://localhost:5000` locally or via your Cloudflare Quick Tunnel URL), you are greeted by the **Advisor Portal** authentication screen.
 
 ### Signing In
 1. Keep the **Sign In** tab selected.

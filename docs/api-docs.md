@@ -1,6 +1,6 @@
 # REST API Reference — StudentRisk
 
-The StudentRisk backend exposes a RESTful JSON API under `/api/v1`, served by Node.js + Express (`PORT=5000` locally, `PORT=7860` on Hugging Face Spaces).
+The StudentRisk backend exposes a RESTful JSON API under `/api/v1`, served by Node.js + Express (`PORT=5000`).
 
 > **Interactive Swagger UI:**  
 > Live interactive OpenAPI 3.0 documentation is automatically served at **`/api-docs`** (e.g., `http://127.0.0.1:5000/api-docs`), where you can inspect schemas and execute requests directly in your browser.

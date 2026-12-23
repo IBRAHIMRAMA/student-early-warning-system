@@ -4,12 +4,9 @@
 [![Backend](https://img.shields.io/badge/API%20Gateway-Node.js%20%2B%20Express%205000-0D9488?style=flat-square)](docs/api-docs.md)
 [![ML Service](https://img.shields.io/badge/ML%20Microservice-FastAPI%20%2B%20Random%20Forest-2563EB?style=flat-square)](ml-service/main.py)
 [![Swagger](https://img.shields.io/badge/OpenAPI-Swagger%20UI%20%2Fapi--docs-85EA2D?style=flat-square&logo=swagger&logoColor=black)](docs/api-docs.md)
-[![Hugging Face Spaces](https://img.shields.io/badge/Deploy-Hugging%20Face%20Spaces%20(Port%207860)-FFD21E?style=flat-square&logo=huggingface&logoColor=black)](https://huggingface.co/spaces/<YOUR_HF_USERNAME>/student-early-warning-system)
+[![Deployment](https://img.shields.io/badge/Deploy-Docker%20%2B%20Cloudflare%20Quick%20Tunnel-F38020?style=flat-square&logo=cloudflare&logoColor=white)](#option-c-public-live-exposure-cloudflare-quick-tunnel)
 
 **StudentRisk** is an end-to-end, AI-powered Academic Early Warning System built to help university academic advisors proactively detect at-risk students *during* the semester—before midterm or final failures occur—inspect explainable risk factors, and track targeted advisor interventions.
-
-> **Live Deployment (Hugging Face Spaces):**  
-> `https://<YOUR_HF_USERNAME>-student-early-warning-system.hf.space` *(single-container deployment on port `7860` via [`Dockerfile`](Dockerfile) and [`start.sh`](start.sh); replace `<YOUR_HF_USERNAME>` with your Space handle once published).*
 
 ---
 
@@ -17,7 +14,7 @@
 
 | Document | Description |
 |---|---|
-| **[System Architecture](docs/architecture.md)** | 3-tier decoupled design, request/middleware flow diagrams, local vs. Hugging Face Spaces topologies |
+| **[System Architecture](docs/architecture.md)** | 3-tier decoupled design, request/middleware flow diagrams, and Docker + Cloudflare Quick Tunnel deployment topologies |
 | **[Advisor User Guide](docs/user-guide.md)** | Step-by-step walkthrough for login, cohort analytics, filtering, student profiles, interventions, and CSV export |
 | **[REST API Reference](docs/api-docs.md)** | Complete endpoint reference (Auth, Dashboard, Students, Interventions, ML Predictions) + Swagger `/api-docs` |
 | **[Market Readiness & Limitations](docs/market-readiness.md)** | Value proposition, competitor matrix, B2B SaaS commercialization tiers, and ethical/data limitations |
@@ -43,7 +40,7 @@ StudentRisk uses a **decoupled 3-tier microservice architecture** with centraliz
 ```text
 ┌─────────────────────────────┐      REST + JWT       ┌──────────────────────────────────┐
 │  Tier 1: Frontend SPA       │ ◄───────────────────► │  Tier 2: Node.js + Express API   │
-│  (HTML5, Tailwind, Chart.js)│                       │  Gateway (Port 5000 / HF :7860)  │
+│  (HTML5, Tailwind, Chart.js)│                       │  Gateway (Port 5000)             │
 └─────────────────────────────┘                       │  • JWT Auth & Joi Validation     │
                                                       │  • Risk Explainability Service   │
                                                       │  • Swagger UI (/api-docs)        │
@@ -78,7 +75,7 @@ cp .env.example .env
 | `MONGO_URI` | ✅ | — | MongoDB Atlas connection string |
 | `JWT_SECRET` | ✅ | — | Secret key used to sign JWT tokens |
 | `JWT_EXPIRES_IN` | — | `7d` | JWT token lifetime |
-| `PORT` | — | `5000` | Express server port (`7860` inside HF Spaces) |
+| `PORT` | — | `5000` | Express server port |
 | `ML_SERVICE_URL` | — | `http://127.0.0.1:8000` | FastAPI ML inference URL (`http://ml-service:8000` in Docker Compose) |
 
 ---
@@ -132,28 +129,29 @@ npm start                  # Starts Express + static frontend on http://localhos
 
 ---
 
-### Option C: Public Tunnel & Cloud Deployment
+### Option C: Public Live Exposure (Cloudflare Quick Tunnel)
 
-- **Local Cloudflare Tunnel (Quick Demo Sharing):**
-  ```bash
-  cloudflared tunnel --url http://localhost:5000
-  ```
-- **Hugging Face Spaces (Docker SDK on Port `7860`):**
-  1. Create a **Docker** Space on [huggingface.co/new-space](https://huggingface.co/new-space).
-  2. Add **Repository Secrets** in Space Settings: `MONGO_URI` and `JWT_SECRET`.
-  3. Push this repository to the Space remote (`git push hf main`); Hugging Face builds the root [`Dockerfile`](Dockerfile) and executes [`start.sh`](start.sh) to run Uvicorn (`:8000`) and Node.js (`:7860`) inside one container.
+Once the application is running locally on port `5000` (via Docker Compose or manual local setup), expose it securely over HTTPS for live demonstrations and evaluation using Cloudflare Quick Tunnel:
+
+```bash
+cloudflared tunnel --protocol http2 --url http://localhost:5000
+```
+
+Cloudflare generates an instant public `https://*.trycloudflare.com` URL forwarding traffic directly to your local Express API Gateway and Frontend SPA (`http://localhost:5000`).
 
 ---
 
 ## 📸 Demo Screenshots
 
-> Place your captured screenshots inside [`docs/screenshots/`](docs/screenshots/) using the filenames below to render them automatically.
+> Capture screenshots of the running portal and save them into [`docs/screenshots/`](docs/screenshots/) as `login.png`, `dashboard.png`, `prediction-results.png`, and `student-profile.png`, then uncomment the Markdown table below to display them.
 
+<!--
 | Advisor Login & Registration | Cohort Analytics Dashboard |
 | :---: | :---: |
 | ![Advisor Login](docs/screenshots/login.png) | ![Cohort Dashboard](docs/screenshots/dashboard.png) |
 | **Live ML Prediction Results** | **Individual Student Profile & Intervention Log** |
 | ![Prediction Results](docs/screenshots/prediction-results.png) | ![Student Profile](docs/screenshots/student-profile.png) |
+-->
 
 ---
 
@@ -201,9 +199,16 @@ student-early-warning-system/
 │   ├── api-docs.md
 │   ├── market-readiness.md
 │   └── screenshots/            # Demo screenshot assets
-├── Dockerfile                  # Single-container build for Hugging Face Spaces (:7860)
-├── start.sh                    # Container entrypoint (FastAPI :8000 + Node :7860)
+├── Dockerfile                  # Combined single-container image (FastAPI + Node.js)
+├── start.sh                    # Combined container startup script
 ├── docker-compose.yml          # Multi-container local orchestration
 ├── .env.example                # Safe environment variable template
 └── README.md
 ```
+
+---
+
+## 👥 Team & Contributors
+
+- **Ibrahim Ramadan** ([@IBRAHIMRAMA](https://github.com/IBRAHIMRAMA)) — Project Lead, Full-Stack Architecture, ML Integration & Deployment
+- *University Capstone / Academic Evaluation Project — Student Early Warning System (StudentRisk)*

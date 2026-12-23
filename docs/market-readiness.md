@@ -18,7 +18,7 @@ Higher-education institutions face substantial financial, reputational, and stud
 | **Intervention Accountability** | Scattered emails / local notes | Limited or requires paid third-party plugins | **Built-in Intervention Log** (`Pending` / `Completed` tracking with timestamps) |
 | **Cohort Analytics & Filtering** | Slow manual pivot tables | Course-by-course silos | **Unified Cohort Dashboard**, multi-criteria filtering, & 1-click **CSV Export** |
 | **API & Microservice Integration** | None | Heavy monolithic SOAP/REST plugins | **Decoupled REST API + Swagger UI (`/api-docs`)** & independent FastAPI ML tier |
-| **Deployment Flexibility** | Desktop files | High server & IT overhead | **Docker / Docker Compose / Hugging Face Spaces** ready |
+| **Deployment Flexibility** | Desktop files | High server & IT overhead | **Docker / Docker Compose + Cloudflare Quick Tunnel** ready |
 
 ---
 

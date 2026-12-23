@@ -8,8 +8,8 @@
 
 | Tier | Technology | Responsibility | Default Port |
 |---|---|---|---|
-| **1. Presentation Tier (Frontend)** | HTML5, Tailwind CSS (CDN), Vanilla ES Modules (`frontend/js/`), Chart.js 4 | Single-Page Application (SPA) for academic advisors: authentication, cohort analytics, student directory, risk gauges, live prediction form, intervention log, and CSV export. | Served statically by Express (`5000` local / `7860` HF Spaces) |
-| **2. Application Tier (API Gateway)** | Node.js 20, Express 4, Mongoose 8, Joi, JWT (`jsonwebtoken`), Swagger UI (`swagger-ui-express`) | Central gateway handling CORS, JWT verification (`protect`), Joi input validation & OULAD feature mapping (`validateStudent`), explainable risk-factor derivation (`riskAnalysisService.js`), centralized error handling (`errorHandler.js`), and persistence. | `5000` (local) / `7860` (HF Spaces) |
+| **1. Presentation Tier (Frontend)** | HTML5, Tailwind CSS (CDN), Vanilla ES Modules (`frontend/js/`), Chart.js 4 | Single-Page Application (SPA) for academic advisors: authentication, cohort analytics, student directory, risk gauges, live prediction form, intervention log, and CSV export. | Served statically by Express (`5000`) |
+| **2. Application Tier (API Gateway)** | Node.js 20, Express 4, Mongoose 8, Joi, JWT (`jsonwebtoken`), Swagger UI (`swagger-ui-express`) | Central gateway handling CORS, JWT verification (`protect`), Joi input validation & OULAD feature mapping (`validateStudent`), explainable risk-factor derivation (`riskAnalysisService.js`), centralized error handling (`errorHandler.js`), and persistence. | `5000` |
 | **3. ML Microservice Tier** | Python 3.11, FastAPI, Uvicorn, scikit-learn `1.6.1`, pandas, joblib | Loads the serialized Random Forest pipeline (`ml-service/model.joblib`) at startup via lifespan hooks and exposes `/health` and `/predict` endpoints. | `8000` |
 | **Data Tier** | MongoDB Atlas | Stores `User` (advisors/admins), `Student` (profiles, assessment histories, embedded `interventions`), and `PredictionLog` (audit trail of ML inferences). | Cloud (`MONGO_URI`) |
 
@@ -23,7 +23,7 @@ flowchart TB
         UI["Academic Advisor Portal\n(frontend/index.html + frontend/js/views/*)"]
     end
 
-    subgraph Gateway["Tier 2: Node.js + Express API Gateway (Port 5000 / 7860)"]
+    subgraph Gateway["Tier 2: Node.js + Express API Gateway (Port 5000)"]
         Static["Express Static Middleware\nServes frontend/"]
         Swagger["Swagger UI (/api-docs)\nbackend/src/config/swagger.js"]
         CORS["CORS + express.json()"]
@@ -93,33 +93,28 @@ flowchart TB
 
 ## 4. Deployment Topologies
 
-StudentRisk supports two primary containerized deployment modes in addition to local process execution.
+StudentRisk runs locally via **Docker Compose** (or manual Node.js + Python processes) and is exposed publicly over HTTPS via a **Cloudflare Quick Tunnel**.
 
 ```mermaid
 flowchart LR
-    subgraph Local["Setup A: Local Multi-Container (docker-compose.yml)"]
-        direction TB
-        CF["Optional: Cloudflare Tunnel\ncloudflared tunnel --url http://localhost:5000"] --> BE_DC["Container: backend\nNode.js :5000\nML_SERVICE_URL=http://ml-service:8000"]
-        BE_DC -->|"Docker bridge network"| ML_DC["Container: ml-service\nFastAPI :8000\nHealthcheck: /health"]
-        BE_DC --> Atlas1[("MongoDB Atlas")]
+    subgraph Tunnel["Public Live Exposure (Cloudflare Quick Tunnel)"]
+        PublicUser["External Evaluator / Browser\nhttps://*.trycloudflare.com"] -->|"HTTPS"| CF["cloudflared tunnel\n--protocol http2 --url http://localhost:5000"]
     end
 
-    subgraph HF["Setup B: Hugging Face Spaces Single-Container (Dockerfile + start.sh)"]
+    subgraph Local["Local Multi-Container Stack (docker-compose.yml)"]
         direction TB
-        Space["HF Spaces Ingress\nHTTPS :443 → Container :7860"] --> StartSh["start.sh Entrypoint"]
-        StartSh -->|"1. Background (:8000)"| ML_HF["Uvicorn FastAPI\n127.0.0.1:8000"]
-        StartSh -->|"2. Waits for /health, then Foreground (:7860)"| BE_HF["Node.js Express\nPORT=7860\nML_SERVICE_URL=http://127.0.0.1:8000"]
-        BE_HF -->|"Loopback HTTP"| ML_HF
-        BE_HF -->|"HF Repo Secrets:\nMONGO_URI, JWT_SECRET"| Atlas2[("MongoDB Atlas")]
+        CF -->|"Local HTTP :5000"| BE_DC["Container: backend\nNode.js :5000\nML_SERVICE_URL=http://ml-service:8000"]
+        BE_DC -->|"Docker bridge network"| ML_DC["Container: ml-service\nFastAPI :8000\nHealthcheck: /health"]
+        BE_DC -->|"Mongoose ODM (MONGO_URI)"| Atlas1[("MongoDB Atlas")]
     end
 ```
 
-### Local Development / Docker Compose vs. Hugging Face Spaces
+### Local Manual vs. Docker Compose + Cloudflare Quick Tunnel
 
-| Aspect | Local Manual (Node + Python) | Docker Compose (`docker-compose.yml`) | Hugging Face Spaces (`Dockerfile` + `start.sh`) |
-|---|---|---|---|
-| **Container Topology** | Host processes (`.venv` + `node`) | 2 containers (`backend`, `ml-service`) | 1 combined container (`python:3.11-slim` + Node 20) |
-| **Backend Port** | `5000` (from `backend/.env`) | `5000` (`ports: "5000:5000"`) | `7860` (`ENV PORT=7860`, Spaces requirement) |
-| **ML Service URL** | `http://127.0.0.1:8000` | `http://ml-service:8000` | `http://127.0.0.1:8000` |
-| **Secrets Injection** | `backend/.env` | Root `.env` (`env_file: .env`) | Hugging Face Space **Repository Secrets** (`MONGO_URI`, `JWT_SECRET`) |
-| **Public Tunneling** | `cloudflared tunnel --url http://localhost:5000` | `cloudflared tunnel --url http://localhost:5000` | Built-in `https://<username>-<space>.hf.space` HTTPS ingress |
+| Aspect | Local Manual (Node + Python) | Docker Compose (`docker-compose.yml`) |
+|---|---|---|
+| **Runtime Topology** | Host processes (`.venv` + `node`) | 2 containers (`backend`, `ml-service`) |
+| **Backend Port** | `5000` (configured via `backend/.env`) | `5000` (`ports: "5000:5000"`) |
+| **ML Service URL** | `http://127.0.0.1:8000` | `http://ml-service:8000` |
+| **Secrets Injection** | `backend/.env` | Root `.env` (`env_file: .env`) |
+| **Public Tunneling** | `cloudflared tunnel --protocol http2 --url http://localhost:5000` | `cloudflared tunnel --protocol http2 --url http://localhost:5000` |
