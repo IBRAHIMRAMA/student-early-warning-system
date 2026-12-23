@@ -143,15 +143,11 @@ Cloudflare generates an instant public `https://*.trycloudflare.com` URL forward
 
 ## 📸 Demo Screenshots
 
-> Capture screenshots of the running portal and save them into [`docs/screenshots/`](docs/screenshots/) as `login.png`, `dashboard.png`, `prediction-results.png`, and `student-profile.png`, then uncomment the Markdown table below to display them.
-
-<!--
 | Advisor Login & Registration | Cohort Analytics Dashboard |
 | :---: | :---: |
 | ![Advisor Login](docs/screenshots/login.png) | ![Cohort Dashboard](docs/screenshots/dashboard.png) |
 | **Live ML Prediction Results** | **Individual Student Profile & Intervention Log** |
 | ![Prediction Results](docs/screenshots/prediction-results.png) | ![Student Profile](docs/screenshots/student-profile.png) |
--->
 
 ---
 
