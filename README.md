@@ -1,162 +1,209 @@
 # 🎓 StudentRisk — Academic Advisor Early Warning System
 
-**StudentRisk** is an end-to-end, AI-powered early warning platform designed to help university academic advisors proactively identify at-risk students early in the semester, inspect individualized risk factors, and log targeted interventions.
+[![Architecture](https://img.shields.io/badge/Architecture-3--Tier%20Microservices-0F294A?style=flat-square)](docs/architecture.md)
+[![Backend](https://img.shields.io/badge/API%20Gateway-Node.js%20%2B%20Express%205000-0D9488?style=flat-square)](docs/api-docs.md)
+[![ML Service](https://img.shields.io/badge/ML%20Microservice-FastAPI%20%2B%20Random%20Forest-2563EB?style=flat-square)](ml-service/main.py)
+[![Swagger](https://img.shields.io/badge/OpenAPI-Swagger%20UI%20%2Fapi--docs-85EA2D?style=flat-square&logo=swagger&logoColor=black)](docs/api-docs.md)
+[![Hugging Face Spaces](https://img.shields.io/badge/Deploy-Hugging%20Face%20Spaces%20(Port%207860)-FFD21E?style=flat-square&logo=huggingface&logoColor=black)](https://huggingface.co/spaces/<YOUR_HF_USERNAME>/student-early-warning-system)
+
+**StudentRisk** is an end-to-end, AI-powered Academic Early Warning System built to help university academic advisors proactively detect at-risk students *during* the semester—before midterm or final failures occur—inspect explainable risk factors, and track targeted advisor interventions.
+
+> **Live Deployment (Hugging Face Spaces):**  
+> `https://<YOUR_HF_USERNAME>-student-early-warning-system.hf.space` *(single-container deployment on port `7860` via [`Dockerfile`](Dockerfile) and [`start.sh`](start.sh); replace `<YOUR_HF_USERNAME>` with your Space handle once published).*
+
+---
+
+## 📚 Documentation Index
+
+| Document | Description |
+|---|---|
+| **[System Architecture](docs/architecture.md)** | 3-tier decoupled design, request/middleware flow diagrams, local vs. Hugging Face Spaces topologies |
+| **[Advisor User Guide](docs/user-guide.md)** | Step-by-step walkthrough for login, cohort analytics, filtering, student profiles, interventions, and CSV export |
+| **[REST API Reference](docs/api-docs.md)** | Complete endpoint reference (Auth, Dashboard, Students, Interventions, ML Predictions) + Swagger `/api-docs` |
+| **[Market Readiness & Limitations](docs/market-readiness.md)** | Value proposition, competitor matrix, B2B SaaS commercialization tiers, and ethical/data limitations |
 
 ---
 
 ## 🚀 Key Features
 
-- **JWT Advisor Authentication:** Secure advisor registration, login, and persistent session management.
-- **Cohort Analytics Dashboard:** Real-time KPIs (total cohort size, at-risk ratio, average assessment score), risk distribution doughnut charts, and performance trend visualizations.
-- **Students Directory & Filtering:** Search by Student ID or name, filter by risk status, age band, or education level, and export filtered reports to CSV.
-- **Individual Student Profile & Risk Gauge:** Probability gauge powered by a Random Forest classifier, coursework progression charts, and key risk factor breakdowns.
-- **Advisor Intervention Log:** Track outreach actions (Warning Emails, 1-on-1 Advising Sessions, Tutoring Referrals, Follow-up Calls) with live status updates (`Pending` / `Completed`).
-- **Live ML Risk Inference:** Interactive assessment form with instant probability scoring, risk level classification (`Low`, `Moderate`, `High`), and actionable advisor recommendations.
-- **Swagger API Documentation:** Interactive OpenAPI docs available at `/api-docs`.
+- **JWT Advisor Authentication:** Secure registration, login, and protected routes via `bcryptjs` password hashing and `jsonwebtoken` Bearer tokens.
+- **Cohort Analytics Dashboard:** Live MongoDB aggregations displaying cohort KPIs (Total Students, At-Risk, Safe, Risk Ratio, Cohort Avg Score), Doughnut & Performance Trend charts, Top Risk Factors, and Students Requiring Attention.
+- **Students Directory & CSV Export:** Debounced search by Student ID or name, filtering by risk status, age band, and education level, server-side pagination, and one-click CSV export (`students_directory.csv`).
+- **Individual Student Profile & Risk Gauge:** Semi-circular risk probability gauge (`Low < 40%`, `Moderate 40%–70%`, `High > 70%`), assessment progression chart, explainable risk factors, and interactive recommendation checklists.
+- **Advisor Intervention Log:** Record outreach actions (`Warning Email`, `1-on-1 Advising Session`, `Academic Tutoring Referral`, `Follow-up Call`) and toggle follow-up status between `Pending` and `Completed`.
+- **Live ML Risk Inference:** Interactive prediction form with sample presets (`Sample At-Risk` / `Sample Safe`), Joi input validation & OULAD feature mapping, real-time FastAPI Random Forest scoring (`85.26%` accuracy, `83.12%` recall, `89.52%` precision, `86.20%` F1 on OULAD), and automatic MongoDB logging.
+- **Interactive Swagger UI:** Full OpenAPI 3.0 specification served at `/api-docs`.
 
 ---
 
-## 🏗️ System Architecture
+## 🏗️ System Architecture Overview
+
+StudentRisk uses a **decoupled 3-tier microservice architecture** with centralized validation, error handling, and database persistence. For full Mermaid diagrams and deployment flows, see **[docs/architecture.md](docs/architecture.md)**.
 
 ```text
-┌───────────────────────────┐      REST / JWT       ┌──────────────────────────────┐
-│   Frontend Web Portal     │ ◄───────────────────► │   Node.js / Express API      │
-│ (HTML5, Tailwind, Chart.js)│                       │   (Port 5000 + Swagger UI)   │
-└───────────────────────────┘                       └──────┬───────────────┬───────┘
-                                                           │               │
-                                          Mongoose ODM     │               │ HTTP Inference
-                                                           ▼               ▼
-                                              ┌─────────────────┐  ┌───────────────────────┐
-                                              │  MongoDB Atlas  │  │ FastAPI ML Service    │
-                                              │ (Users, Students│  │ Random Forest (OULAD) │
-                                              │  & Predictions) │  │ (Port 8000)           │
-                                              └─────────────────┘  └───────────────────────┘
+┌─────────────────────────────┐      REST + JWT       ┌──────────────────────────────────┐
+│  Tier 1: Frontend SPA       │ ◄───────────────────► │  Tier 2: Node.js + Express API   │
+│  (HTML5, Tailwind, Chart.js)│                       │  Gateway (Port 5000 / HF :7860)  │
+└─────────────────────────────┘                       │  • JWT Auth & Joi Validation     │
+                                                      │  • Risk Explainability Service   │
+                                                      │  • Swagger UI (/api-docs)        │
+                                                      └────────┬─────────────────┬───────┘
+                                                               │                 │
+                                              Mongoose ODM     │                 │ HTTP Inference
+                                                               ▼                 ▼
+                                                      ┌─────────────────┐ ┌───────────────────────┐
+                                                      │  MongoDB Atlas  │ │ Tier 3: FastAPI ML    │
+                                                      │  Users, Students│ │ Random Forest (OULAD) │
+                                                      │  & Pred. Logs   │ │ (Port 8000)           │
+                                                      └─────────────────┘ └───────────────────────┘
 ```
 
 ---
 
-## ⚡ Quick Start (Local)
+## ⚙️ Installation & Reproducible Setup
 
 ### Prerequisites
-- **Node.js ≥ 20**, **Python ≥ 3.11**, and a **MongoDB Atlas** connection string.
+- **Option 1 (Recommended):** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (with Docker Compose v2)
+- **Option 2 (Manual Local):** **Node.js ≥ 20**, **Python ≥ 3.11**, and a **MongoDB Atlas** URI
+
+### 1. Configure Environment Variables
+Copy `.env.example` to `.env` (for Docker Compose) and/or `backend/.env` (for manual Node execution), then fill in your `MONGO_URI` and `JWT_SECRET`:
 
 ```bash
-# 1 — Clone the repo
-git clone https://github.com/IBRAHIMRAMA/student-early-warning-system.git
-cd student-early-warning-system
-
-# 2 — Start the ML service
-cd ml-service
-python -m venv .venv && .venv/Scripts/activate   # Windows
-pip install -r requirements.txt
-uvicorn main:app --port 8000 &
-
-# 3 — Start the backend (serves the frontend too)
-cd ../backend
-cp ../.env.example .env          # fill in MONGO_URI & JWT_SECRET
-npm install
-npm start                        # → http://localhost:5000
-```
-
----
-
-## 🐳 Docker Compose (Local Multi-Container)
-
-```bash
-# 1 — Create .env from the template
 cp .env.example .env
-# Edit .env → set MONGO_URI, JWT_SECRET
-
-# 2 — Build & run
-docker compose up --build
-
-# Services:
-#   Backend + Frontend → http://localhost:5000
-#   ML Service         → http://localhost:8000
-#   Swagger UI         → http://localhost:5000/api-docs
 ```
-
-To stop: `docker compose down`
-
-### Expose locally via Cloudflare Tunnel (optional)
-
-```bash
-cloudflared tunnel --url http://localhost:5000
-```
-
----
-
-## 🤗 Deploy to Hugging Face Spaces (Free)
-
-The root `Dockerfile` is configured for **Hugging Face Spaces (Docker SDK)** — a single container that runs both the ML service and the Node.js backend on port `7860`.
-
-### Steps
-
-1. **Create a new Space** at [huggingface.co/new-space](https://huggingface.co/new-space):
-   - SDK: **Docker**
-   - Visibility: Public or Private
-
-2. **Set Secrets** in the Space Settings → Repository secrets:
-   | Variable | Example |
-   |---|---|
-   | `MONGO_URI` | `mongodb+srv://user:pass@cluster.mongodb.net/db` |
-   | `JWT_SECRET` | `a_long_random_string` |
-
-3. **Push the repo** to the Space:
-   ```bash
-   git remote add hf https://huggingface.co/spaces/<YOUR_USERNAME>/student-early-warning-system
-   git push hf main
-   ```
-
-4. The Space will build the root `Dockerfile`, start `start.sh`, and expose the app at:
-   ```
-   https://<YOUR_USERNAME>-student-early-warning-system.hf.space
-   ```
-
----
-
-## 📁 Project Structure
-
-```
-student-early-warning-system/
-├── backend/                # Node.js / Express API
-│   ├── server.js           # Entry point (PORT=5000)
-│   ├── src/
-│   │   ├── app.js          # Express app + static frontend mount
-│   │   ├── config/         # DB connection, Swagger config
-│   │   ├── controllers/    # Route handlers
-│   │   ├── middlewares/     # Auth, validation, error handling
-│   │   ├── models/         # Mongoose schemas
-│   │   ├── routes/         # API route definitions
-│   │   ├── seed/           # Sample student data seeder
-│   │   └── services/       # ML service client, risk analysis
-│   ├── Dockerfile          # Backend container (for docker-compose)
-│   └── .dockerignore
-├── frontend/               # Static SPA (served by Express)
-│   ├── index.html
-│   ├── css/styles.css
-│   └── js/                 # Vanilla JS modules
-├── ml-service/             # Python FastAPI ML service
-│   ├── main.py             # FastAPI app (/health, /predict)
-│   ├── model.joblib         # Trained Random Forest pipeline
-│   ├── requirements.txt
-│   ├── Dockerfile          # ML container (for docker-compose)
-│   └── .dockerignore
-├── Dockerfile              # Single-container for HF Spaces
-├── start.sh                # Entrypoint for HF Spaces container
-├── docker-compose.yml      # Local multi-container orchestration
-├── .env.example            # Environment variable template
-└── README.md
-```
-
----
-
-## 🔑 Environment Variables
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `MONGO_URI` | ✅ | — | MongoDB Atlas connection string |
-| `JWT_SECRET` | ✅ | — | Secret key for JWT signing |
-| `JWT_EXPIRES_IN` | — | `7d` | Token expiration duration |
-| `PORT` | — | `5000` | Backend server port |
-| `ML_SERVICE_URL` | — | `http://127.0.0.1:8000` | FastAPI ML service URL |
+| `JWT_SECRET` | ✅ | — | Secret key used to sign JWT tokens |
+| `JWT_EXPIRES_IN` | — | `7d` | JWT token lifetime |
+| `PORT` | — | `5000` | Express server port (`7860` inside HF Spaces) |
+| `ML_SERVICE_URL` | — | `http://127.0.0.1:8000` | FastAPI ML inference URL (`http://ml-service:8000` in Docker Compose) |
+
+---
+
+### Option A: Run with Docker Compose (Recommended)
+
+```bash
+# 1. Ensure .env exists at the repository root with MONGO_URI and JWT_SECRET
+cp .env.example .env
+
+# 2. Build and start both containers (ml-service :8000 & backend :5000)
+docker-compose up --build
+```
+*(Or using Compose v2 plugin syntax: `docker compose up --build`)*
+
+- **Web Portal:** `http://localhost:5000`
+- **Swagger API Docs:** `http://localhost:5000/api-docs`
+- **ML Health Check:** `http://localhost:8000/health`
+
+To stop the stack:
+```bash
+docker-compose down
+```
+
+---
+
+### Option B: Manual Local Setup (FastAPI + Node.js)
+
+**1. Start the Python FastAPI ML Microservice (`:8000`):**
+```bash
+cd ml-service
+python -m venv .venv
+
+# Windows (PowerShell):
+.\.venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
+
+pip install -r requirements.txt
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+**2. Seed Demo Data & Start the Node.js API Gateway (`:5000`) in a new terminal:**
+```bash
+cd backend
+cp ../.env.example .env    # Update MONGO_URI & JWT_SECRET inside backend/.env
+npm install
+npm run seed               # Optional: seeds demo advisor (advisor@university.edu / Advisor@2026) & sample students
+npm start                  # Starts Express + static frontend on http://localhost:5000
+```
+
+---
+
+### Option C: Public Tunnel & Cloud Deployment
+
+- **Local Cloudflare Tunnel (Quick Demo Sharing):**
+  ```bash
+  cloudflared tunnel --url http://localhost:5000
+  ```
+- **Hugging Face Spaces (Docker SDK on Port `7860`):**
+  1. Create a **Docker** Space on [huggingface.co/new-space](https://huggingface.co/new-space).
+  2. Add **Repository Secrets** in Space Settings: `MONGO_URI` and `JWT_SECRET`.
+  3. Push this repository to the Space remote (`git push hf main`); Hugging Face builds the root [`Dockerfile`](Dockerfile) and executes [`start.sh`](start.sh) to run Uvicorn (`:8000`) and Node.js (`:7860`) inside one container.
+
+---
+
+## 📸 Demo Screenshots
+
+> Place your captured screenshots inside [`docs/screenshots/`](docs/screenshots/) using the filenames below to render them automatically.
+
+| Advisor Login & Registration | Cohort Analytics Dashboard |
+| :---: | :---: |
+| ![Advisor Login](docs/screenshots/login.png) | ![Cohort Dashboard](docs/screenshots/dashboard.png) |
+| **Live ML Prediction Results** | **Individual Student Profile & Intervention Log** |
+| ![Prediction Results](docs/screenshots/prediction-results.png) | ![Student Profile](docs/screenshots/student-profile.png) |
+
+---
+
+## 💼 Market Readiness & Limitations Summary
+
+- **Why StudentRisk?** Shifts advising from **reactive** post-exam intervention to **proactive** mid-semester support by pairing OULAD-trained Random Forest risk scoring with explainable risk factors and an actionable intervention workflow.
+- **Commercial Model:** Designed for **B2B EdTech SaaS** adoption across universities, private academies, and international schools—spanning a **Freemium/Pilot tier**, **Per-Student annual institutional subscription**, and **Enterprise SIS/LMS API integration**.
+- **Key Limitations:**
+  - Model accuracy depends on the quality, timeliness, and completeness of historical assessment and engagement records (and requires local calibration when transferring beyond the OULAD dataset distribution).
+  - StudentRisk is strictly an **assistive decision-support tool** for academic advisors—never an autonomous grading, disciplinary, or dismissal mechanism.
+
+👉 Read the full analysis in **[docs/market-readiness.md](docs/market-readiness.md)**, **[docs/user-guide.md](docs/user-guide.md)**, and **[docs/api-docs.md](docs/api-docs.md)**.
+
+---
+
+## 📁 Repository Structure
+
+```text
+student-early-warning-system/
+├── backend/                    # Node.js / Express API Gateway (Port 5000)
+│   ├── server.js               # Entry point & MongoDB bootstrap
+│   ├── package.json            # Dependencies & scripts (start, dev, seed)
+│   ├── Dockerfile              # Backend container image for docker-compose
+│   └── src/
+│       ├── app.js              # Express setup, CORS, Swagger (/api-docs), static frontend
+│       ├── config/             # MongoDB Atlas connection & OpenAPI 3.0 spec
+│       ├── controllers/        # Auth, Dashboard, Students, Interventions, Predictions, Health
+│       ├── middlewares/        # JWT protect, Joi validateStudent, centralized errorHandler
+│       ├── models/             # Mongoose schemas (User, Student, PredictionLog)
+│       ├── routes/             # /api/v1 router
+│       ├── seed/               # Cohort & demo advisor seeder (seedStudents.js)
+│       └── services/           # FastAPI ML client & explainable riskAnalysisService
+├── frontend/                   # Academic Advisor SPA (HTML, Tailwind, Chart.js, ES Modules)
+│   ├── index.html
+│   ├── css/styles.css
+│   └── js/                     # api.js, app.js, utils.js, views/*
+├── ml-service/                 # Python FastAPI ML Microservice (Port 8000)
+│   ├── main.py                 # FastAPI app (/health, /predict)
+│   ├── model.joblib            # Serialized Random Forest pipeline (OULAD)
+│   ├── requirements.txt        # Python dependencies
+│   └── Dockerfile              # ML container image for docker-compose
+├── docs/                       # University Evaluation & Engineering Documentation
+│   ├── architecture.md
+│   ├── user-guide.md
+│   ├── api-docs.md
+│   ├── market-readiness.md
+│   └── screenshots/            # Demo screenshot assets
+├── Dockerfile                  # Single-container build for Hugging Face Spaces (:7860)
+├── start.sh                    # Container entrypoint (FastAPI :8000 + Node :7860)
+├── docker-compose.yml          # Multi-container local orchestration
+├── .env.example                # Safe environment variable template
+└── README.md
+```
